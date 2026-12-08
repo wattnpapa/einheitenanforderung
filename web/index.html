@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Einheitenanforderung als PDF – Kräfteanforderung ausfüllen</title>
+  <meta name="description" content="Kräfteanforderung für Einheiten des THW und anderer Organisationen am Bildschirm ausfüllen und als PDF herunterladen. Mit Stammdaten, Suche nach Fähigkeiten und Prüfliste. Läuft komplett im Browser." />
+  <meta name="theme-color" content="#12275e" />
+  <meta name="color-scheme" content="light dark" />
+  <style>
+    /* Grundfarbe, bevor das Stylesheet geladen ist: nachts kein heller Blitz. */
+    html { background: #f3f5f9; }
+    html.dunkel-modus { background: #0f1116; color: #e7eaf1; }
+    html.nacht-modus { background: #0d0c08; color: #d9cdb6; }
+  </style>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <script>
+    // Anzeigemodus vor dem ersten Malen anwenden, sonst blitzt die Seite nachts erst hell auf.
+    try {
+      var eaModus = localStorage.getItem("anf.anzeigemodus.v1");
+      if (!eaModus && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches)
+        eaModus = "dunkel";
+      if (eaModus === "feld" || eaModus === "nacht" || eaModus === "dunkel")
+        document.documentElement.classList.add(eaModus + "-modus");
+      if (eaModus === "nacht" || eaModus === "dunkel")
+        document.querySelector('meta[name="theme-color"]').setAttribute("content", eaModus === "nacht" ? "#221f16" : "#0f1116");
+    } catch (e) { /* Privatmodus: Standard-Darstellung */ }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <button type="button" class="sprungmarke" id="sprungmarke">Zum Inhalt springen</button>
+
+    <header class="seiten-kopf">
+      <div class="kopf-inhalt">
+        <div class="titelzeile">
+          <h1>Einheitenanforderung</h1>
+          <div class="anzeige-schalter" role="group" aria-label="Anzeige">
+            <button type="button" data-modus="standard" title="Normale, helle Darstellung">Standard</button>
+            <button type="button" data-modus="feld" title="Große Tippziele und hoher Kontrast für draußen">Feld</button>
+            <button type="button" data-modus="dunkel" title="Heller Text auf dunklem Grund">Dunkel</button>
+            <button type="button" data-modus="nacht" title="Gedimmte, warme Darstellung für Nachteinsätze">Nacht</button>
+          </div>
+        </div>
+        <p class="modus-erklaerung" id="modus-erklaerung" aria-live="polite"></p>
+      </div>
+    </header>
+
+    <main id="inhalt" tabindex="-1">
+      <p class="einleitung">Kräfteanforderung nach dem Vordruck des THW, ergänzt um die Angaben der Ticketmaske: Einheiten des THW und anderer Organisationen nach StAN oder nach Fähigkeiten anfordern, prüfen und als PDF weitergeben.</p>
+      <p class="offline-badge">✓ Läuft komplett im Browser. Die Eingaben verlassen dieses Gerät nicht.<span id="offline-stand" hidden> Startet nach dem ersten Aufruf auch ohne Netz.</span></p>
+      <p class="warnung" id="speicher-warnung" role="alert" hidden></p>
+
+      <details class="karte einstellungen" id="einstellungen">
+        <summary><span>Kopf und Schrift</span> <span class="stand" id="einstellungen-stand"></span></summary>
+        <div class="zeile">
+          <label class="feld">Organisation (rechts, eine oder zwei Zeilen)
+            <textarea name="organisation" id="organisation" rows="2" placeholder="Technisches&#10;Hilfswerk"></textarea>
+          </label>
+        </div>
+        <div class="zeile">
+          <div class="feld logo-feld">
+            <span class="beschriftung">Logo (rechts im Kopf)</span>
+            <p class="hinweis" id="logo-stand">Kein Logo. Ein eigenes Bild (PNG, JPEG, SVG) bleibt nur auf diesem Gerät.</p>
+            <div class="aktionen">
+              <label class="datei-knopf knopf-label">Bild wählen…<input type="file" id="logo-datei" class="nur-sr" accept="image/*" /></label>
+              <button type="button" id="logo-entfernen" hidden>Logo entfernen</button>
+            </div>
+          </div>
+          <fieldset class="wahl">
+            <legend>Schrift der Eintragungen</legend>
+            <label class="inline"><input type="radio" name="schrift" value="auto" checked /> Automatisch: 10 bis 8 pt, möglichst eine Seite</label>
+            <label class="inline"><input type="radio" name="schrift" value="10" /> Immer 10 pt</label>
+          </fieldset>
+        </div>
+        <label class="inline"><input type="checkbox" id="rueckmeldung" /> Abschnitt „Rückmeldung der entsendenden Stelle“ zum Ausfüllen von Hand anfügen</label>
+        <p class="hinweis">„Technisches Hilfswerk“ steht, wenn das Feld Organisation leer bleibt.</p>
+      </details>
+
+      <!-- ============================ Einzeln ============================ -->
+      <section id="ansicht-einzeln" class="ansicht">
+        <div class="uebungs-band" id="uebungs-band" role="status" hidden><strong>ÜBUNG</strong> – Diese Anforderung ist als Übung gekennzeichnet und beschreibt keinen echten Einsatz. Jede Seite der PDF trägt das Wasserzeichen „ÜBUNG“.</div>
+        <div class="arbeitsflaeche">
+          <form id="maske" class="maske" autocomplete="off">
+            <div id="maske-felder"></div>
+            <div class="sprungleiste">
+              <button type="button" class="primaer" id="zur-vorschau">Prüfen und herunterladen ↓</button>
+            </div>
+          </form>
+
+          <section class="karte vorschau" aria-labelledby="vorschau-titel" id="vorschau">
+            <div class="kopfzeile">
+              <h3 id="vorschau-titel">Vorschau</h3>
+              <span class="nebentext" id="vorschau-stand" role="status"></span>
+              <button type="button" class="vorschau-schalter" id="vorschau-schalter" aria-controls="vorschau-inhalt" aria-expanded="true">Vorschau ausblenden</button>
+            </div>
+            <div id="vorschau-inhalt">
+            <div class="seiten" id="vorschau-seiten"></div>
+            <p class="nebentext nur-dunkel">Die Vorschau ist hier abgedunkelt; die PDF ist ein helles weißes Blatt.</p>
+            </div>
+          </section>
+
+          <div class="abschluss" id="abschluss">
+            <section class="karte pruefliste" aria-labelledby="pruefung-titel">
+              <h3 id="pruefung-titel">Prüfliste nach den Grundsätzen</h3>
+              <p class="nebentext" id="pruefung-stand" role="status"></p>
+              <ul id="pruefung-liste"></ul>
+              <div class="aktionen">
+                <button type="button" id="pruefung-fuellen">Offene Angaben mit „noch nicht bekannt“ füllen</button>
+              </div>
+              <p class="hinweis">Die Liste folgt den Grundsätzen für die Anforderung von Kräften und Mitteln. Sie ist eine Hilfe: Die PDF entsteht auch mit offenen Punkten. Kann eine Angabe noch nicht gemacht werden, gehört genau das auf die Anforderung.</p>
+            </section>
+            <div class="aktionen">
+              <button type="button" class="primaer" id="einzeln-pdf">PDF herunterladen</button>
+              <button type="button" id="einzeln-link" aria-label="Link mit allen Eingaben in die Zwischenablage kopieren">Link teilen</button>
+              <button type="button" id="einzeln-drucken">Drucken</button>
+              <button type="button" id="einzeln-naechster">Nächste Anforderung</button>
+              <button type="button" class="abgesetzt" id="einzeln-leeren">Felder leeren</button>
+            </div>
+            <div class="link-ausgabe" id="link-ausgabe" hidden>
+              <label class="feld">Link zur Anforderung, markiert zum Kopieren
+                <input id="link-feld" readonly spellcheck="false" />
+              </label>
+            </div>
+            <p class="hinweis">„Link teilen“ legt alle Eingaben in einen Link; wer ihn öffnet, hat die Anforderung in der Maske. Die Daten stecken im Link selbst, kein Server erhält sie.</p>
+            <p class="hinweis">„Nächste Anforderung“ behält die beteiligten Stellen, Lage, Ort, Zeiten, Logistik, Unterstellung, Führung und Verbindung und die Meldung am Einsatzort. Thema, Auftrag, Bedarf, Einheiten, Auflagen und „Abgesandt“ werden leer, die Anf.-Nr. zählt hoch.</p>
+            <p class="nebentext" id="entwurf-stand"></p>
+            <label class="datei-ziel" id="einzeln-ziel">
+              <input type="file" id="einzeln-datei" class="nur-sr" accept=".pdf,application/pdf" />
+              <span class="datei-knopf" aria-hidden="true">PDF öffnen…</span>
+              <span class="nebentext">PDF aus dieser App hierher ziehen, um die Anforderung weiterzubearbeiten.</span>
+            </label>
+            <p class="fehler" id="einzeln-fehler" role="alert" hidden></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="kurzmeldung" id="kurzmeldung" role="status" hidden>
+      <span id="kurzmeldung-text"></span>
+      <span class="kurzmeldung-knoepfe">
+        <button type="button" id="kurzmeldung-rueckgaengig">Zurücknehmen</button>
+        <button type="button" id="kurzmeldung-schliessen" aria-label="Meldung schließen">OK</button>
+      </span>
+    </div>
+
+    <footer class="seite">
+      <div class="fuss-gruppen">
+        <div class="fuss-gruppe">
+          <span class="fuss-titel">Projekt</span>
+          <a href="https://github.com/wattnpapa/einheitenanforderung">Quellcode</a>
+          <a href="https://github.com/wattnpapa/einheitenanforderung/issues">Fehler melden</a>
+          <a href="https://github.com/wattnpapa/einheitenanforderung#readme">Als Bibliothek einbinden</a>
+        </div>
+        <div class="fuss-gruppe">
+          <span class="fuss-titel">Rechtliches</span>
+          <a href="./impressum.html">Impressum</a>
+          <a href="./datenschutz.html">Datenschutz</a>
+        </div>
+      </div>
+      <p class="fuss-marke">Lizenz EUPL-1.2. Ohne Anmeldung, ohne Speicherung auf einem Server. Kein amtliches Angebot des THW. <span id="fassung"></span></p>
+      <nav class="werkzeuge" aria-label="Weitere Werkzeuge">
+        <a href="https://einsatzauftrag.app/" rel="noopener" title="Externe Seite">einsatzauftrag.app</a><span aria-hidden="true">·</span>
+        <a href="https://erfassungsbogen.app/" rel="noopener" title="Externe Seite">erfassungsbogen.app</a><span aria-hidden="true">·</span>
+        <a href="https://fmbauplaner.app/" rel="noopener" title="Externe Seite">fmbauplaner.app</a><span aria-hidden="true">·</span>
+        <a href="https://nachrichtenvordruck.app/" rel="noopener" title="Externe Seite">nachrichtenvordruck.app</a><span aria-hidden="true">·</span>
+        <a href="https://sprechfunk-uebung.de/" rel="noopener" title="Externe Seite">sprechfunk-uebung.de</a>
+      </nav>
+    </footer>
+  </div>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

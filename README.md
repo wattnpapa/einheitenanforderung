@@ -47,6 +47,14 @@ pdf.save("anforderung.pdf");
 
 Die Dateien unter `web/src/stammdaten/` werden von Skripten erzeugt, bis auf `nds2017.ts`, die von Hand aus dem Einsatzkonzept übertragen ist. `node scripts/stammdaten.mjs <Pfad zu bos-vokabulare>` schreibt Einheitstypen und Dienststellen des THW, `node scripts/einheiten-weitere.mjs <Pfad zu erfassungsbogen>` die Einheiten anderer Organisationen, `python3 scripts/aufgabenmatrix.py <xlsx>` die Aufgabenmatrix. Die Ausgangsdokumente selbst liegen nicht im Repository.
 
+## Kommerzielle Dienstleistungen
+
+Die Software steht unter der EUPL-1.2 und darf im Rahmen dieser Lizenz frei genutzt, verändert und weitergegeben werden. Unabhängig davon bietet Johannes Rudolph Behörden, Organisationen und Unternehmen gewerbliche Dienstleistungen rund um die Anwendung an: Einführung und Beratung, Softwarepflege, individuelle Weiterentwicklung, Schulung, Bereitstellung und Dokumentation. Sie werden einzeln vereinbart und ändern nichts an den Rechten aus der Lizenz. Die Nutzung der frei verfügbaren Software setzt keinen Dienstleistungsvertrag voraus.
+
+Einzelheiten und Kontakt: Seite „Dienstleistungen“ der Web-App (`web/dienstleistungen.html`)
+
+Fehlermeldungen und Beiträge laufen wie bisher über Issues und Pull Requests; darauf besteht kein Anspruch auf Bearbeitung in einer bestimmten Frist.
+
 ## Lizenz
 
 EUPL-1.2. Kein amtliches Angebot der Bundesanstalt Technisches Hilfswerk. Das Repository enthält kein THW-Zeichen; ein Logo für den Kopf bringt der Nutzer selbst mit.

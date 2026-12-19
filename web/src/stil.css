@@ -627,6 +627,19 @@ footer.seite {
 /* Kopf, Text und Fußzeile mit derselben linken Kante. */
 .textseite { --satzspiegel: 44rem; }
 
+/* ---- Dienstleistungen -------------------------------------------- */
+.rechtstext ul { max-width: 68ch; padding-left: 1.2rem; margin: 0 0 var(--r-3); }
+.rechtstext li { margin: var(--r-1) 0; }
+/* Der eine Verweis mit Knopfgestalt: gleiche Maße wie button.primaer. */
+.rechtstext a.anfrage-knopf {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: calc(var(--ziel-basis) + var(--ziel)); padding: 0.5rem 0.9rem;
+  font-size: var(--t-s); font-weight: 600; text-decoration: none;
+  border: var(--strich-stark) solid var(--akzent); border-radius: var(--radius);
+  background: var(--akzent); color: var(--auf-akzent);
+}
+@media (hover: hover) { .rechtstext a.anfrage-knopf:hover { background: var(--akzent-hell); border-color: var(--akzent-hell); } }
+
 /* Alle Werkzeuge in einer Zeile ganz unten, durch Punkte getrennt. */
 .werkzeuge {
   display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--r-3); row-gap: var(--r-2);

@@ -82,7 +82,8 @@ export default defineConfig({
             input: {
                 app: "web/index.html",
                 impressum: "web/impressum.html",
-                datenschutz: "web/datenschutz.html"
+                datenschutz: "web/datenschutz.html",
+                dienstleistungen: "web/dienstleistungen.html"
             }
         }
     }
